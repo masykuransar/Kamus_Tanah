@@ -1,0 +1,46 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-serif: "Source Serif 4", ui-serif, Georgia, serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+
+  --color-jdih-primary: #0F2C59;
+  --color-jdih-primary-hover: #163B75;
+  --color-jdih-accent: #C59B27;
+  --color-jdih-bg: #F8FAFC;
+  --color-jdih-surface: #FFFFFF;
+
+  --color-status-berlaku: #15803D;
+  --color-status-diubah: #B45309;
+  --color-status-sebagian: #D97706;
+  --color-status-dicabut: #B91C1C;
+  --color-status-verifikasi: #475569;
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+    font-family: var(--font-sans);
+    background-color: var(--color-jdih-bg);
+    color: #0f172a;
+  }
+
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: #cbd5e1 transparent;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}

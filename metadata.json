@@ -1,0 +1,6 @@
+{
+  "name": "JDIH ATR/BPN Smart Assistant",
+  "description": "Sistem Pencarian & Tanya-Jawab Hukum Pertanahan Berbasis Hybrid Graph-RAG dengan Sitasi Pasal, Peta Relasi Peraturan, dan Penampil PDF.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
