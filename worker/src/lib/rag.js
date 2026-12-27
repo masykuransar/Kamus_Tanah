@@ -211,51 +211,72 @@ const CHUNK_SELECT_COLS = `
 
 async function queryExactEntities(env, entities, pasals, options) {
   if (!entities || entities.length === 0) return [];
-  const statements = [];
+  const pasalHint = pasals && pasals.length > 0 ? `Pasal ${pasals[0]}` : '';
 
-  for (const entity of entities.slice(0, 4)) {
-    const sql = `
+  const cidStatements = entities.slice(0, 4).map((entity) => ({
+    sql: `
       SELECT ${CHUNK_SELECT_COLS}
       FROM chunks c
       LEFT JOIN reg_nodes rn ON rn.id = c.canonical_id
-      WHERE (
-        c.canonical_id = ?
-        OR (UPPER(c.jenis) = ? AND c.nomor = ? AND c.tahun = ?)
-      )
-      AND c.is_boilerplate = 0
+      WHERE c.canonical_id = ?
+        AND c.is_boilerplate = 0
       ORDER BY
         CASE WHEN ? != '' AND c.text LIKE ? THEN 0 ELSE 1 END,
         c.chunk_idx ASC
       LIMIT 8
-    `;
-    const pasalHint = pasals && pasals.length > 0 ? `Pasal ${pasals[0]}` : '';
-    statements.push({
-      sql,
-      args: [
-        entity.canonical_id,
-        entity.jenis,
-        entity.nomor,
-        entity.tahun,
-        pasalHint,
-        pasalHint ? `%${pasalHint}%` : '%',
-      ],
-    });
+    `,
+    args: [entity.canonical_id, pasalHint, pasalHint ? `%${pasalHint}%` : '%'],
+  }));
+
+  const cidBatch = await tursoPipeline(env, cidStatements, options);
+  const foundIds = new Set(cidBatch.flat().map((r) => r.canonical_id));
+  const missing = entities.slice(0, 4).filter((e) => !foundIds.has(e.canonical_id));
+
+  if (missing.length === 0) {
+    return cidBatch.flat();
   }
 
-  const batch = await tursoPipeline(env, statements, options);
-  return batch.flat();
+  // Index-backed fallback on (jenis, nomor, tahun) without UPPER() scan
+  const entityStatements = missing.map((entity) => ({
+    sql: `
+      SELECT ${CHUNK_SELECT_COLS}
+      FROM chunks c
+      LEFT JOIN reg_nodes rn ON rn.id = c.canonical_id
+      WHERE c.jenis = ? AND c.nomor = ? AND c.tahun = ?
+        AND c.is_boilerplate = 0
+      ORDER BY
+        CASE WHEN ? != '' AND c.text LIKE ? THEN 0 ELSE 1 END,
+        c.chunk_idx ASC
+      LIMIT 8
+    `,
+    args: [
+      entity.jenis,
+      entity.nomor,
+      entity.tahun,
+      pasalHint,
+      pasalHint ? `%${pasalHint}%` : '%',
+    ],
+  }));
+
+  const entityBatch = await tursoPipeline(env, entityStatements, options);
+  return [...cidBatch.flat(), ...entityBatch.flat()];
 }
 
 async function queryFts(env, ftsQuery, options) {
   if (!ftsQuery) return [];
   const sql = `
-    SELECT ${CHUNK_SELECT_COLS}, bm25(chunks_fts, 2.0, 1.0) AS fts_rank
-    FROM chunks_fts
-    JOIN chunks c ON c.chunk_uid = chunks_fts.rowid
+    SELECT ${CHUNK_SELECT_COLS}, f.fts_rank
+    FROM (
+      SELECT rowid, bm25(chunks_fts, 2.0, 1.0) AS fts_rank
+      FROM chunks_fts
+      WHERE chunks_fts MATCH ?
+      ORDER BY fts_rank ASC
+      LIMIT 35
+    ) f
+    JOIN chunks c ON c.chunk_uid = f.rowid
     LEFT JOIN reg_nodes rn ON rn.id = c.canonical_id
-    WHERE chunks_fts MATCH ?
-      AND c.is_boilerplate = 0
-    ORDER BY fts_rank ASC
+    WHERE c.is_boilerplate = 0
+    ORDER BY f.fts_rank ASC
     LIMIT 25
   `;
   return tursoQuery(env, sql, [ftsQuery], options);
