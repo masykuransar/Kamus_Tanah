@@ -10,7 +10,7 @@ import {
   Square,
 } from 'lucide-react';
 import { QUICK_PROMPTS } from '../data/mockPreviewData';
-import { postChat, postSearch } from '../services/api';
+import { chatWithRag, searchRegulations } from '../services/api';
 import type {
   ChatMessage,
   ChunkSource,
@@ -179,14 +179,7 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
     chatAbortRef.current = controller;
 
     try {
-      const { data, isMock } = await postChat(
-        { query: trimmed, useUrlContext },
-        controller.signal
-      );
-
-      if (isMock) {
-        onMockDetected();
-      }
+      const data = await chatWithRag(trimmed, 6, controller.signal);
 
       const assistantMsg: ChatMessage = {
         id: `assistant-${Date.now()}`,
@@ -194,13 +187,14 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
         content:
           data.answer ||
           'Tidak ditemukan ringkasan jawaban untuk kueri tersebut.',
+        model: data.model,
+        detectedEntities: data.detected_entities,
         createdAt: new Date().toLocaleTimeString('id-ID', {
           hour: '2-digit',
           minute: '2-digit',
         }),
         sources: data.sources,
-        graphEdges: data.graphEdges,
-        isMock,
+        graphEdges: data.graph,
       };
 
       onMessagesChange((prev) => [...prev, assistantMsg]);
@@ -213,14 +207,17 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
       if (err instanceof DOMException && err.name === 'AbortError') {
         return;
       }
+      const friendlyMessage =
+        err instanceof TypeError
+          ? 'Tidak dapat terhubung ke server JDIH RAG API. Periksa koneksi internet Anda lalu coba lagi.'
+          : err instanceof Error
+          ? err.message
+          : 'Terjadi gangguan saat memproses pertanyaan Anda.';
       const errMsg: ChatMessage = {
         id: `error-${Date.now()}`,
         role: 'assistant',
         content: '',
-        error:
-          err instanceof Error
-            ? err.message
-            : 'Terjadi gangguan saat memproses pertanyaan Anda.',
+        error: friendlyMessage,
         createdAt: new Date().toLocaleTimeString('id-ID', {
           hour: '2-digit',
           minute: '2-digit',
@@ -260,15 +257,9 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
     setHasSearched(true);
 
     try {
-      const { data, isMock } = await postSearch(
-        { query: trimmed },
-        controller.signal
-      );
-      if (isMock) {
-        onMockDetected();
-      }
+      const data = await searchRegulations(trimmed, 6, controller.signal);
       setSearchSources(data.sources);
-      setSearchEdges(data.graphEdges);
+      setSearchEdges(data.graph);
       setStatusFilter('all');
       if (data.sources.length > 0) {
         onSelectSource(data.sources[0]);
@@ -278,7 +269,11 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
         return;
       }
       setSearchError(
-        err instanceof Error ? err.message : 'Gagal mencari pasal.'
+        err instanceof TypeError
+          ? 'Tidak dapat terhubung ke server pencarian regulasi. Periksa koneksi Anda lalu coba lagi.'
+          : err instanceof Error
+          ? err.message
+          : 'Gagal mencari pasal.'
       );
     } finally {
       setSearchLoading(false);
@@ -424,18 +419,17 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
                           setHasSearched(true);
                           setSearchError(null);
                           try {
-                            const { data, isMock } = await postSearch({
-                              query: sample,
-                            });
-                            if (isMock) onMockDetected();
+                            const data = await searchRegulations(sample, 6);
                             setSearchSources(data.sources);
-                            setSearchEdges(data.graphEdges);
+                            setSearchEdges(data.graph);
                             if (data.sources.length > 0) {
                               onSelectSource(data.sources[0]);
                             }
                           } catch (err) {
                             setSearchError(
-                              err instanceof Error
+                              err instanceof TypeError
+                                ? 'Tidak dapat terhubung ke server pencarian regulasi.'
+                                : err instanceof Error
                                 ? err.message
                                 : 'Gagal mencari pasal.'
                             );
@@ -576,10 +570,17 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
                   key={msg.id}
                   className="rounded-xl border border-slate-200 bg-white px-4 py-4 sm:px-5"
                 >
-                  <div className="mb-2.5 flex items-center justify-between gap-2 text-xs text-slate-500">
-                    <span className="font-semibold text-[#0F2C59]">
-                      JDIH ATR/BPN Smart Assistant
-                    </span>
+                  <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-semibold text-[#0F2C59]">
+                        JDIH ATR/BPN Smart Assistant
+                      </span>
+                      {msg.model && (
+                        <span className="rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 font-mono text-[10.5px] font-medium text-slate-600">
+                          {msg.model}
+                        </span>
+                      )}
+                    </div>
                     <span className="tabular-nums">{msg.createdAt}</span>
                   </div>
 

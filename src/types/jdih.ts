@@ -12,48 +12,70 @@ export type RelationType =
   | 'MELAKSANAKAN'
   | 'BERLAKU_BERSYARAT';
 
-export type EdgeScope = 'penuh' | 'parsial' | 'referensi';
+export type EdgeScope = 'penuh' | 'parsial' | 'referensi' | string;
 
 export interface ChunkSource {
   chunk_id: number;
+  chunk_uid?: number | string;
   canonical_id: string;
   judul: string;
   pasal: string;
-  pdf_page: number;
+  pdf_page: number | string;
   status_efektif: StatusEfektif;
   drive_file_id: string;
   pdf_url: string;
   detail_url: string;
   isi_teks: string;
+  text?: string;
+  score?: number;
+  matched_by?: string[];
 }
 
 export interface GraphEdge {
   source: string;
   target: string;
-  relation: RelationType;
-  scope: EdgeScope;
-  evidence: string;
-  depth: number;
+  relation: RelationType | string;
+  scope?: EdgeScope;
+  evidence?: string;
+  depth?: number;
+}
+
+export interface HealthResponse {
+  ok?: boolean;
+  status?: string;
+  service?: string;
+  [key: string]: unknown;
 }
 
 export interface ChatRequest {
   query: string;
+  limit?: number;
   useUrlContext?: boolean;
 }
 
 export interface ChatResponse {
+  query?: string;
   answer: string;
+  model?: string;
+  detected_entities?: string[];
   sources: ChunkSource[];
+  graph: GraphEdge[];
   graphEdges: GraphEdge[];
+  metrics?: Record<string, unknown>;
 }
 
 export interface SearchRequest {
   query: string;
+  limit?: number;
 }
 
 export interface SearchResponse {
+  query?: string;
+  detected_entities?: string[];
   sources: ChunkSource[];
+  graph: GraphEdge[];
   graphEdges: GraphEdge[];
+  metrics?: Record<string, unknown>;
 }
 
 export interface PdfFallbackResponse {
@@ -84,12 +106,29 @@ export interface ChatMessage {
   id: string;
   role: 'user' | 'assistant';
   content: string;
+  model?: string;
+  detectedEntities?: string[];
   createdAt: string;
   useUrlContext?: boolean;
   sources?: ChunkSource[];
   graphEdges?: GraphEdge[];
   isMock?: boolean;
   error?: string;
+}
+
+export function normalizeStatusEfektif(raw: unknown): StatusEfektif {
+  const normalized = String(raw || '')
+    .trim()
+    .toLowerCase()
+    .replace(/[\s-]+/g, '_');
+
+  if (normalized === 'berlaku') return 'berlaku';
+  if (normalized === 'diubah') return 'diubah';
+  if (normalized === 'berlaku_sebagian') return 'berlaku_sebagian';
+  if (normalized === 'dicabut' || normalized === 'tidak_berlaku') {
+    return 'dicabut';
+  }
+  return 'perlu_verifikasi';
 }
 
 export const STATUS_META: Record<
@@ -128,10 +167,7 @@ export const STATUS_META: Record<
   },
 };
 
-export const RELATION_META: Record<
-  RelationType,
-  { label: string; color: string }
-> = {
+export const RELATION_META: Record<string, { label: string; color: string }> = {
   MENCABUT: { label: 'Mencabut', color: '#B91C1C' },
   MENCABUT_SEBAGIAN: { label: 'Mencabut Sebagian', color: '#D97706' },
   MENGUBAH: { label: 'Mengubah', color: '#B45309' },

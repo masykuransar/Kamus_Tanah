@@ -45,8 +45,9 @@ export const RelationGraph: React.FC<RelationGraphProps> = ({
     const colMap = new Map<string, number>();
 
     for (const edge of edges) {
-      const srcCol = edge.depth <= 1 ? 0 : 1;
-      const tgtCol = edge.depth <= 1 ? 1 : 2;
+      const depth = edge.depth ?? 1;
+      const srcCol = depth <= 1 ? 0 : 1;
+      const tgtCol = depth <= 1 ? 1 : 2;
       if (!colMap.has(edge.source)) {
         colMap.set(edge.source, srcCol);
       }
@@ -135,7 +136,7 @@ export const RelationGraph: React.FC<RelationGraphProps> = ({
         <div className="mb-2 flex items-center justify-between gap-2 px-1 text-[11.5px] text-slate-500">
           <span className="inline-flex items-center gap-1.5 font-medium text-slate-700">
             <GitBranch className="h-3.5 w-3.5 text-[#0F2C59]" aria-hidden="true" />
-            <span>Peta Relasi Peraturan (Graf 1–2 Hop)</span>
+            <span>Peta Relasi Peraturan</span>
           </span>
           <span className="tabular-nums">
             {edges.length} relasi ditemukan
@@ -163,6 +164,17 @@ export const RelationGraph: React.FC<RelationGraphProps> = ({
                 <path d="M 0 1 L 10 5 L 0 9 z" fill={meta.color} />
               </marker>
             ))}
+            <marker
+              id="arrow-DEFAULT"
+              viewBox="0 0 10 10"
+              refX="8"
+              refY="5"
+              markerWidth="6"
+              markerHeight="6"
+              orient="auto-start-reverse"
+            >
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#475569" />
+            </marker>
           </defs>
 
           {/* Directed Edges */}
@@ -171,11 +183,14 @@ export const RelationGraph: React.FC<RelationGraphProps> = ({
             const tgt = nodeMap.get(edge.target);
             if (!src || !tgt) return null;
 
-            const meta = RELATION_META[edge.relation] || {
+            const knownMeta = RELATION_META[edge.relation];
+            const meta = knownMeta || {
               label: edge.relation,
               color: '#475569',
             };
+            const markerId = knownMeta ? `arrow-${edge.relation}` : 'arrow-DEFAULT';
             const isSelected = idx === safeSelectedIdx;
+            const depth = edge.depth ?? 1;
 
             const x1 = src.x + nodeW;
             const y1 = src.y + nodeH / 2;
@@ -200,9 +215,9 @@ export const RelationGraph: React.FC<RelationGraphProps> = ({
                   fill="none"
                   stroke={meta.color}
                   strokeWidth={isSelected ? 2.2 : 1.4}
-                  strokeDasharray={edge.depth > 1 ? '5 4' : undefined}
+                  strokeDasharray={depth > 1 ? '5 4' : undefined}
                   opacity={isSelected ? 1 : 0.65}
-                  markerEnd={`url(#arrow-${edge.relation})`}
+                  markerEnd={`url(#${markerId})`}
                 />
                 <rect
                   x={midX - 48}
@@ -331,11 +346,17 @@ export const RelationGraph: React.FC<RelationGraphProps> = ({
                   </span>
                 </div>
 
-                <div className="flex items-center gap-2 text-[11px] text-slate-500 tabular-nums">
-                  <span className="capitalize">Cakupan: {edge.scope}</span>
-                  <span aria-hidden="true">·</span>
-                  <span>Hop {edge.depth}</span>
-                </div>
+                {(edge.scope || edge.depth) && (
+                  <div className="flex items-center gap-2 text-[11px] text-slate-500 tabular-nums">
+                    {edge.scope && (
+                      <span className="capitalize">Cakupan: {edge.scope}</span>
+                    )}
+                    {edge.scope && edge.depth ? (
+                      <span aria-hidden="true">·</span>
+                    ) : null}
+                    {edge.depth ? <span>Hop {edge.depth}</span> : null}
+                  </div>
+                )}
               </div>
 
               {edge.evidence && (
@@ -356,7 +377,8 @@ export const RelationGraph: React.FC<RelationGraphProps> = ({
                   >
                     <FileText className="h-3 w-3" aria-hidden="true" />
                     <span>
-                      Lihat {matchingSource.canonical_id} ({matchingSource.pasal}) di PDF
+                      Lihat {matchingSource.canonical_id}
+                      {matchingSource.pasal ? ` (${matchingSource.pasal})` : ''} di PDF
                     </span>
                   </button>
                 </div>

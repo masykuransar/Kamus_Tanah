@@ -1,7 +1,8 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { FileText, Info, MessageSquare, RotateCcw, Scale } from 'lucide-react';
 import { ChatWorkspace, type WorkspaceMode } from './components/ChatWorkspace';
 import { PdfViewerPane } from './components/PdfViewerPane';
+import { checkHealth } from './services/api';
 import type { ChatMessage, ChunkSource } from './types/jdih';
 
 type MobileTab = 'chat' | 'pdf';
@@ -12,6 +13,27 @@ export default function App() {
   const [activeSource, setActiveSource] = useState<ChunkSource | null>(null);
   const [mobileTab, setMobileTab] = useState<MobileTab>('chat');
   const [isMockMode, setIsMockMode] = useState(false);
+  const [healthError, setHealthError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    checkHealth(controller.signal)
+      .then(() => {
+        if (!controller.signal.aborted) {
+          setHealthError(null);
+        }
+      })
+      .catch((err: unknown) => {
+        if (err instanceof DOMException && err.name === 'AbortError') {
+          return;
+        }
+        setHealthError(
+          'Layanan JDIH RAG API sedang tidak terjangkau. Beberapa permintaan mungkin gagal.'
+        );
+      });
+
+    return () => controller.abort();
+  }, []);
 
   const handleSelectSource = useCallback((source: ChunkSource) => {
     setActiveSource(source);
@@ -99,7 +121,27 @@ export default function App() {
         </div>
       </header>
 
-      {/* Mock Preview Fallback Banner (rendered ONLY when /api/* returns 404/network error) */}
+      {/* Connection Warning Banner (rendered ONLY if /health check fails) */}
+      {healthError && (
+        <div
+          role="alert"
+          className="shrink-0 flex items-center justify-between gap-3 border-b border-[#B91C1C]/25 bg-[#B91C1C]/[0.06] px-4 py-1.5 text-xs text-[#991B1B] sm:px-6"
+        >
+          <div className="flex items-center gap-2 min-w-0">
+            <Info className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            <p className="truncate">{healthError}</p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setHealthError(null)}
+            className="text-[11px] font-semibold underline underline-offset-2 whitespace-nowrap shrink-0"
+          >
+            Tutup
+          </button>
+        </div>
+      )}
+
+      {/* Mock Preview Fallback Banner */}
       {isMockMode && (
         <div
           role="status"
@@ -147,7 +189,9 @@ export default function App() {
         >
           <FileText className="h-3.5 w-3.5" aria-hidden="true" />
           <span className="truncate max-w-[160px]">
-            {activeSource ? `PDF · ${activeSource.pasal}` : 'Dokumen PDF'}
+            {activeSource
+              ? `PDF · ${activeSource.pasal || activeSource.canonical_id}`
+              : 'Dokumen PDF'}
           </span>
         </button>
       </div>

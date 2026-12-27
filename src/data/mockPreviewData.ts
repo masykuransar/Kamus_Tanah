@@ -25,6 +25,17 @@ export const PRIMARY_MOCK_RESPONSE: ChatResponse = {
         'Pada saat Peraturan ini mulai berlaku, Peraturan Menteri Agraria dan Tata Ruang/Kepala Badan Pertanahan Nasional Nomor 2 Tahun 2015 tentang Standar Pelayanan dan Pengaturan Agraria, Tata Ruang dan Pertanahan dalam Kegiatan Penanaman Modal, dicabut dan dinyatakan tidak berlaku.',
     },
   ],
+  graph: [
+    {
+      source: 'PERMEN_ATR:17:2015',
+      target: 'PERMEN_ATR:2:2015',
+      relation: 'MENCABUT',
+      scope: 'penuh',
+      evidence:
+        'Pasal 10: Permen ATR/BPN Nomor 2 Tahun 2015 dicabut dan dinyatakan tidak berlaku.',
+      depth: 1,
+    },
+  ],
   graphEdges: [
     {
       source: 'PERMEN_ATR:17:2015',
@@ -83,6 +94,35 @@ const HGB_HPL_MOCK_RESPONSE: ChatResponse = {
       detail_url: 'https://jdih.atrbpn.go.id/peraturan/detail/1129',
       isi_teks:
         'Pemberian Hak Guna Bangunan di atas Tanah Hak Pengelolaan diajukan oleh pemohon kepada Menteri melalui Kepala Kantor Pertanahan dengan melampirkan perjanjian pemanfaatan tanah dan rekomendasi persetujuan dari pemegang Hak Pengelolaan.',
+    },
+  ],
+  graph: [
+    {
+      source: 'PP:18:2021',
+      target: 'PP:40:1996',
+      relation: 'MENCABUT',
+      scope: 'penuh',
+      evidence:
+        'Pasal 103 huruf a PP 18/2021: PP Nomor 40 Tahun 1996 tentang HGU, HGB, dan Hak Pakai atas Tanah dicabut dan dinyatakan tidak berlaku.',
+      depth: 1,
+    },
+    {
+      source: 'PERMEN_ATR:18:2021',
+      target: 'PP:18:2021',
+      relation: 'MELAKSANAKAN',
+      scope: 'penuh',
+      evidence:
+        'Menimbang & Pasal 1: Melaksanakan ketentuan lebih lanjut mengenai penetapan HPL dan Hak Atas Tanah dari PP Nomor 18 Tahun 2021.',
+      depth: 1,
+    },
+    {
+      source: 'PP:18:2021',
+      target: 'PP:24:1997',
+      relation: 'MENGUBAH',
+      scope: 'parsial',
+      evidence:
+        'Pasal 102 PP 18/2021: Beberapa ketentuan pendaftaran tanah dalam PP 24/1997 tetap berlaku sepanjang tidak bertentangan dengan PP 18/2021.',
+      depth: 2,
     },
   ],
   graphEdges: [
@@ -147,6 +187,26 @@ const PTP_MOCK_RESPONSE: ChatResponse = {
       detail_url: 'https://jdih.atrbpn.go.id/peraturan/detail/1082',
       isi_teks:
         '(1) Penerbitan Pertimbangan Teknis Pertanahan dilaksanakan dalam jangka waktu paling lama 10 (sepuluh) hari kerja terhitung sejak pendaftaran permohonan dinyatakan lengkap dan bukti pembayaran penerimaan negara bukan pajak diterima oleh Kantor Pertanahan.',
+    },
+  ],
+  graph: [
+    {
+      source: 'PERMEN_ATR:12:2021',
+      target: 'PERMEN_ATR:27:2019',
+      relation: 'MENCABUT',
+      scope: 'penuh',
+      evidence:
+        'Pasal 35 Permen ATR/BPN 12/2021: Mencabut Permen ATR/BPN Nomor 27 Tahun 2019 tentang Pertimbangan Teknis Pertanahan.',
+      depth: 1,
+    },
+    {
+      source: 'PERMEN_ATR:27:2019',
+      target: 'PERMEN_ATR:15:2018',
+      relation: 'MENCABUT',
+      scope: 'penuh',
+      evidence:
+        'Pasal 28 Permen ATR/BPN 27/2019: Mencabut Permen ATR/BPN Nomor 15 Tahun 2018 tentang Pertimbangan Teknis Pertanahan.',
+      depth: 2,
     },
   ],
   graphEdges: [
@@ -226,6 +286,7 @@ export function getMockSearchResponse(query: string): SearchResponse {
   if (matchedSources.length === 0) {
     return {
       sources: PRIMARY_MOCK_RESPONSE.sources,
+      graph: PRIMARY_MOCK_RESPONSE.graph,
       graphEdges: PRIMARY_MOCK_RESPONSE.graphEdges,
     };
   }
@@ -234,9 +295,12 @@ export function getMockSearchResponse(query: string): SearchResponse {
   const matchedEdges = allEdges.filter(
     (e) => matchedIds.has(e.source) || matchedIds.has(e.target)
   );
+  const finalEdges =
+    matchedEdges.length > 0 ? matchedEdges : PRIMARY_MOCK_RESPONSE.graphEdges;
 
   return {
     sources: matchedSources,
-    graphEdges: matchedEdges.length > 0 ? matchedEdges : PRIMARY_MOCK_RESPONSE.graphEdges,
+    graph: finalEdges,
+    graphEdges: finalEdges,
   };
 }
