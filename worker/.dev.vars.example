@@ -1,0 +1,4 @@
+# Local secrets for `wrangler dev` (copy to .dev.vars — NEVER commit .dev.vars)
+TURSO_DB_URL=libsql://jdih-atr-bpn-masykuransar.aws-ap-southeast-1.turso.io
+TURSO_TOKEN=replace-with-turso-rw-token
+GEMINI_API_KEY=replace-with-gemini-api-key

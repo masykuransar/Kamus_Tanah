@@ -18,6 +18,15 @@ export interface ApiResult<T> {
 
 const REQUEST_TIMEOUT_MS = 35000;
 
+const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || '')
+  .trim()
+  .replace(/\/+$/, '');
+
+export function resolveApiUrl(path: string): string {
+  const normalizedPath = path.startsWith('/') ? path : `/${path}`;
+  return API_BASE_URL ? `${API_BASE_URL}${normalizedPath}` : normalizedPath;
+}
+
 async function fetchWithTimeout(
   input: string,
   init: RequestInit,
@@ -70,7 +79,7 @@ export async function postChat(
 
   try {
     const response = await fetchWithTimeout(
-      '/api/chat',
+      resolveApiUrl('/api/chat'),
       {
         method: 'POST',
         headers: {
@@ -139,7 +148,7 @@ export async function postSearch(
 
   try {
     const response = await fetchWithTimeout(
-      '/api/search',
+      resolveApiUrl('/api/search'),
       {
         method: 'POST',
         headers: {
@@ -192,7 +201,7 @@ export async function fetchPdfForChunk(
 ): Promise<PdfLoadResult> {
   try {
     const response = await fetchWithTimeout(
-      `/api/pdf?chunk_id=${encodeURIComponent(String(chunkId))}`,
+      resolveApiUrl(`/api/pdf?chunk_id=${encodeURIComponent(String(chunkId))}`),
       {
         method: 'GET',
         headers: {

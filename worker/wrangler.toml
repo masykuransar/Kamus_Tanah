@@ -1,0 +1,28 @@
+name = "jdih-atr-bpn-worker"
+main = "src/index.js"
+compatibility_date = "2026-01-01"
+
+[ai]
+binding = "AI"
+
+[vars]
+# Comma-separated allowed origins (e.g. "https://kamus-tanah.pages.dev,http://localhost:3000")
+# Supports "*" or subdomain wildcards like "https://*.pages.dev"
+ALLOWED_ORIGINS = "*"
+
+# Gemini model relay (Lapis 1 -> Lapis 2)
+# Note: gemini-2.5-* returns 404 for new API keys; gemini-3.5-flash auto-routes to gemini-3.6-flash.
+GEMINI_MODEL_PRIMARY = "gemini-3.5-flash-lite"
+GEMINI_MODEL_FALLBACK = "gemini-3.6-flash"
+
+# Cloudflare Workers AI fallback LLM (Lapis 3)
+CF_AI_FALLBACK_MODEL = "@cf/meta/llama-3.1-8b-instruct"
+CF_AI_EMBED_MODEL = "@cf/baai/bge-m3"
+
+# Cache TTL in seconds (604800 = 7 days; set "0" to never expire)
+CACHE_TTL_SECONDS = "604800"
+
+# Secrets to set via `wrangler secret put`:
+# - TURSO_DB_URL   (e.g. libsql://jdih-atr-bpn-masykuransar.aws-ap-southeast-1.turso.io)
+# - TURSO_TOKEN    (Read & Write auth token from Turso dashboard)
+# - GEMINI_API_KEY (API key from Google AI Studio)
